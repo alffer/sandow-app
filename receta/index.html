@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:title" content="Receta de Sandow" />
+    <meta property="og:description" content="Ábrela en tu móvil para guardarla en Sandow." />
+    <title>Receta de Sandow</title>
+    <link rel="icon" href="gato.webp" />
+    <style>
+      :root { color-scheme: light dark; --bg: #e4ebf0; --text: #0b131a; --second: #2f3b46; --link: #003c37; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0b1014; --text: #f2f5f6; --second: #a8b3ba; --link: #27d6cc; } }
+      * { box-sizing: border-box; margin: 0; }
+      [hidden] { display: none !important; }
+      body { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+      main { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+      img { width: 136px; height: 136px; border-radius: 50%; }
+      h1 { font-size: 24px; line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; }
+      p { color: var(--second); }
+      .open { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin: 8px 0; border-radius: 14px; border: 1px solid #27d6cc; background: linear-gradient(135deg, #2a3640, #1e3a3d, #0e5753); color: #f2f5f6; font-weight: 700; text-decoration: none; }
+      .get { display: inline-flex; align-items: center; min-height: 48px; color: var(--link); font-weight: 600; }
+      a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="gato.webp" alt="" />
+      <h1 id="name">Receta de Sandow</h1>
+      <p id="info">Este enlace no lleva ninguna receta completa. Pide que te lo envíen otra vez.</p>
+      <a id="open" class="open" hidden>Abrir en Sandow</a>
+      <p id="help" hidden>Si no se abre la receta, actualiza Sandow, o copia el mensaje entero y pulsa «Pegar receta» en Mis recetas.</p>
+      <a class="get" href="https://github.com/alffer/sandow-app/releases/latest">¿No tienes Sandow? Descárgala</a>
+    </main>
+    <script>
+      // La receta va detrás de «#»: el navegador no la envía a ningún servidor. Esta página solo la lee y se la pasa a la app.
+      // El formato lo define src/lib/recipeShare.ts en la app.
+      function show() {
+        const data = location.hash.slice(1);
+        let recipe = null;
+        try {
+          if (/^[\w-]+$/.test(data)) {
+            const bytes = Uint8Array.from(atob(data.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+            recipe = JSON.parse(new TextDecoder().decode(bytes));
+          }
+        } catch {}
+        if (!recipe || typeof recipe.n !== 'string' || !Array.isArray(recipe.i)) return;
+        const count = (n, one, many) => `${Number(n).toLocaleString('es-ES')} ${n === 1 ? one : many}`;
+        const $ = (id) => document.getElementById(id);
+        $('name').textContent = recipe.n;
+        $('info').textContent = `${count(recipe.p, 'ración', 'raciones')} · ${count(recipe.i.length, 'ingrediente', 'ingredientes')}`;
+        const store = encodeURIComponent('https://github.com/alffer/sandow-app/releases/latest');
+        $('open').href = /Android/i.test(navigator.userAgent)
+          ? `intent://comidas/recetas?importar=${data}#Intent;scheme=sandow;package=com.sandow.app;S.browser_fallback_url=${store};end`
+          : `sandow://comidas/recetas?importar=${data}`;
+        $('open').hidden = $('help').hidden = false;
+      }
+      show();
+      addEventListener('hashchange', () => location.reload());
+    </script>
+  </body>
+</html>
